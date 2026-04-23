@@ -1,0 +1,126 @@
+/**
+ * 🛠️ ARDUINO DUAL MOTOR FIRMWARE (BINARY PROTOCOL)
+ * 
+ * TARGET: Arduino Uno/Nano/Mega
+ * PROTOCOL: High-speed Binary Serial @ 115200 baud
+ * 
+ * 🚀 HOW TO USE:
+ * 1. Open this file in Arduino IDE.
+ * 2. Set the baud rate to 115200 in your Serial Monitor for testing.
+ * 3. Flash to your Arduino.
+ * 4. Use 'ros2 run motor_controller uart_communicator' to talk to this firmware.
+ * 
+ * 🔌 HARDWARE CONNECTIONS:
+ * - Motor 1: PWM (Pin 9), Fwd (Pin 8), Rev (Pin 7)
+ * - Motor 2: PWM (Pin 10), Fwd (Pin 12), Rev (Pin 13)
+ */
+
+#define rpm1 9   // Motor1 PWM pin
+#define fwd1 8   // Motor1 forward direction pin
+#define rev1 7   // Motor1 reverse direction pin
+#define rpm2 10  // Motor2 PWM pin
+#define fwd2 12  // Motor2 forward direction pin
+#define rev2 13  // Motor2 reverse direction pin
+
+/**
+ * Arduino Firmware for Dual Motor Control
+ * Protocol: Binary Serial @ 115200 baud
+ */
+
+// --- PROTOCOL DEFINITION ---
+struct DualCommandPacket {
+  uint8_t start_byte; // 0xAA
+  uint8_t mode;
+  float velocity1;
+  float velocity2;
+  uint8_t crc;
+} __attribute__((packed));
+
+struct DualStatePacket {
+  uint8_t start_byte; // 0xBB
+  float velocity1;
+  float velocity2;
+  uint8_t crc;
+} __attribute__((packed));
+
+// --- GLOBALS ---
+DualCommandPacket g_cmd;
+DualStatePacket g_state;
+
+// --- CRC8 CALCULATION ---
+uint8_t calculate_crc8(const uint8_t *data, size_t len) {
+  uint8_t crc = 0x00;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= data[i];
+    for (uint8_t j = 0; j < 8; j++) {
+      if (crc & 0x80) crc = (crc << 1) ^ 0x07;
+      else crc <<= 1;
+    }
+  }
+  return crc;
+}
+
+void apply_motor_control() {
+  // Motor 1
+  int speed1 = abs(g_cmd.velocity1);
+  analogWrite(rpm1, constrain(speed1, 0, 255));
+  if (g_cmd.velocity1 >= 0) {
+    digitalWrite(fwd1, HIGH);
+    digitalWrite(rev1, LOW);
+  } else {
+    digitalWrite(fwd1, LOW);
+    digitalWrite(rev1, HIGH);
+  }
+
+  // Motor 2
+  int speed2 = abs(g_cmd.velocity2);
+  analogWrite(rpm2, constrain(speed2, 0, 255));
+  if (g_cmd.velocity2 >= 0) {
+    digitalWrite(fwd2, HIGH);
+    digitalWrite(rev2, LOW);
+  } else {
+    digitalWrite(fwd2, LOW);
+    digitalWrite(rev2, HIGH);
+  }
+}
+
+void setup() {
+  pinMode(rpm1, OUTPUT); pinMode(fwd1, OUTPUT); pinMode(rev1, OUTPUT);
+  pinMode(rpm2, OUTPUT); pinMode(fwd2, OUTPUT); pinMode(rev2, OUTPUT);
+
+  digitalWrite(fwd1, LOW); digitalWrite(rev1, LOW); analogWrite(rpm1, 0);
+  digitalWrite(fwd2, LOW); digitalWrite(rev2, LOW); analogWrite(rpm2, 0);
+
+  Serial.begin(115200);
+}
+
+void loop() {
+  if (Serial.available() >= sizeof(DualCommandPacket)) {
+    uint8_t sync;
+    sync = Serial.read();
+    
+    if (sync == 0xAA) {
+      uint8_t buffer[sizeof(DualCommandPacket)];
+      buffer[0] = sync;
+      
+      // Read rest of the packet
+      Serial.readBytes(buffer + 1, sizeof(DualCommandPacket) - 1);
+      
+      // Verify CRC
+      uint8_t received_crc = buffer[sizeof(DualCommandPacket) - 1];
+      if (calculate_crc8(buffer, sizeof(DualCommandPacket) - 1) == received_crc) {
+        memcpy(&g_cmd, buffer, sizeof(DualCommandPacket));
+        apply_motor_control();
+        
+        // Prepare state feedback
+        g_state.start_byte = 0xBB;
+        g_state.velocity1 = g_cmd.velocity1; // In a real system, read encoders here
+        g_state.velocity2 = g_cmd.velocity2;
+        g_state.crc = calculate_crc8((uint8_t*)&g_state, sizeof(DualStatePacket) - 1);
+        
+        // Send state back
+        Serial.write((uint8_t*)&g_state, sizeof(DualStatePacket));
+      }
+    }
+  }
+}
