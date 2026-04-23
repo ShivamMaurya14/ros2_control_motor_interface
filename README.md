@@ -55,7 +55,7 @@ Clone and build the package in your ROS 2 workspace:
 
 ```bash
 cd ~/ros2_ws/src
-git clone https://github.com/your-username/ros2_control_motor_interface.git
+git clone https://github.com/shivammaurya14/ros2_control_motor_interface.git
 cd ~/ros2_ws
 
 # Optional: Install extra dependencies based on package.xml
@@ -146,3 +146,5 @@ To implement this interface for **any** BLDC motor or encoder, locate our boiler
 
 ## 📄 License
 This project is open-sourced under the MIT License. See [LICENSE](LICENSE) for details.
+
+Made with ❤️ by Shivam Maurya
