@@ -1,0 +1,5 @@
+<library path="motor_controller">
+  <class name="motor_controller/Stm32Interface" type="motor_controller::Stm32Interface" base_class_type="hardware_interface::SystemInterface">
+    <description>STM32 Hardware Interface for BLDC and AS5048</description>
+  </class>
+</library>

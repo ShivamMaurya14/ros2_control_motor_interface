@@ -1,0 +1,21 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100 # 100Hz is more stable for non-RT systems
+
+    motor_controller:
+      type: velocity_controllers/JointGroupVelocityController
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+motor_controller:
+  ros__parameters:
+    joints:
+      - motor_joint
+     
+    command_interfaces:
+      - velocity
+
+    state_interfaces:
+      - velocity
+      - position
