@@ -1,0 +1,25 @@
+# ROS 2 Build folders
+build/
+install/
+log/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Microcontroller build artifacts
+*.hex
+*.bin
+*.elf
+*.o
+*.obj
